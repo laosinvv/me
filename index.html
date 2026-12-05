@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101713">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NOTIFY">
+<meta name="description" content="NOTIFY — LINE OA Notification Manager">
+<meta property="og:title" content="NOTIFY — LINE OA Notifications">
+<meta property="og:description" content="Notification scheduling and management">
+<meta property="og:image" content="https://lh3.googleusercontent.com/d/1S8bbRaTc2wXDTJht16vLEk7VLvhLESS2">
+<title>NOTIFY — LINE OA Notifications</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#0d1511;--panel:#15221b;--gold:#c9a96e;--gold2:#e7d3a8;--text:#f4f1e9;--muted:#9eaaa1;--line:#2b3b31;--green:#5fd08e;--red:#ff9c9c;--shadow:0 18px 60px #0006}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;max-width:100%;overflow-x:hidden}
+body{background:radial-gradient(ellipse at 80% -10%,#254331 0,transparent 42%),var(--bg);background-attachment:fixed;color:var(--text);font-family:'DM Sans','Noto Sans Thai',sans-serif;font-size:14px;min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+
+/* layout */
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+.side{background:#101a14;border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 24px}
+.brandmark{width:42px;height:42px;flex:none;border-radius:13px;background:linear-gradient(145deg,#e8d6ad,#9b7740);display:grid;place-items:center;color:#182219;font-size:21px}
+.brand b{letter-spacing:3px;font-size:16px}.brand small{display:block;color:var(--gold);font-size:9px;letter-spacing:2px;margin-top:4px}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav button{border:0;background:transparent;color:#aeb9b1;text-align:left;padding:12px;border-radius:11px;display:flex;gap:12px;align-items:center}
+.nav button.active{background:#21352a;color:var(--gold2)}
+.nav .ico{width:20px;text-align:center;font-size:16px}
+.l-long{display:inline}.l-short{display:none}
+.main{min-width:0;padding:28px 32px 48px;max-width:980px;width:100%;margin:0 auto}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.top .brandmark{display:none;width:38px;height:38px;font-size:19px}
+.eyebrow{color:var(--gold);font-size:10px;letter-spacing:2.5px;text-transform:uppercase}
+.top h1{font-size:22px;margin:3px 0 0;font-weight:600}
+
+/* components */
+.card{background:linear-gradient(145deg,#19271f,#142019);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.card+.card{margin-top:14px}.stats .card+.card{margin-top:0}
+.card h2{font-size:16px;margin:6px 0 0}
+.muted{color:var(--muted)}
+.small{font-size:12px;line-height:1.7}
+.btn{border:1px solid var(--line);background:#203128;color:var(--text);border-radius:10px;padding:10px 15px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.gold{background:linear-gradient(120deg,#d8bd89,#ad8952);color:#152018;border:0;font-weight:700}
+.btn.danger{color:#ffaaaa;border-color:#704040}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{padding:16px}
+.statlabel{color:var(--muted);font-size:12px}
+.statnum{font-size:28px;margin-top:10px;font-weight:600}
+.statfoot{font-size:10px;color:var(--gold);margin-top:4px;letter-spacing:.5px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 12px}
+.sectionhead h2{font-size:16px;margin:0}
+.status{display:inline-flex;padding:4px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.PENDING{background:#493b20;color:#f2d28c}.SENT{background:#173d2b;color:#8fe0ad}.FAILED{background:#482525;color:#ffaaaa}.CANCELLED{background:#333;color:#bbb}
+.empty{text-align:center;padding:30px 12px;color:var(--muted);font-size:13px}
+
+/* list rows */
+.list{display:flex;flex-direction:column;gap:9px}
+.row{display:flex;align-items:center;gap:12px;background:#142019;border:1px solid var(--line);border-radius:13px;padding:12px 14px;min-width:0}
+.row .body{flex:1;min-width:0}
+.row .t{font-weight:600;overflow-wrap:anywhere}
+.row .m{font-size:12px;color:var(--gold2);margin-top:3px}
+.row .d{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere;white-space:pre-line}
+.row .s{font-size:11px;color:var(--muted);margin-top:4px}
+.row .side2{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none}
+.row .btn{padding:6px 12px;font-size:12px}
+.row.sel{border-color:var(--gold);background:#1b2b22}
+.chk{width:22px;height:22px;accent-color:#c9a96e;flex:none}
+
+/* forms */
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;color:var(--gold2)}
+.field input,.field textarea,.field select{width:100%;min-width:0;background:#0f1a13;border:1px solid #34483a;border-radius:10px;padding:12px;outline:none}
+.field textarea{min-height:120px;resize:vertical}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--gold)}
+.field input[type=file]{padding:9px;font-size:12px}
+.search{flex:1;max-width:300px}
+.search input{width:100%;background:#101a14;border:1px solid var(--line);border-radius:9px;padding:10px;outline:none}
+.notice{border:1px solid #66553a;background:#30291d;color:#ead7b2;border-radius:11px;padding:12px;font-size:12px;line-height:1.7;margin-top:14px}
+.page{display:none}.page.active{display:block}
+.selallrow{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:var(--muted);font-size:13px}
+.twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.twocol .card+.card{margin-top:0}
+
+/* selection bar (history) */
+.selbar{position:sticky;top:0;z-index:40;display:none;align-items:center;gap:8px;background:#21352a;border:1px solid var(--gold);border-radius:13px;padding:10px 12px;margin-bottom:12px;box-shadow:var(--shadow)}
+.selbar.show{display:flex}.selbar .sp{flex:1}.selbar b{color:var(--gold2)}
+.selbar .btn{padding:8px 13px}
+
+/* popup + modal */
+.pop-host{position:fixed;inset:0;z-index:300;pointer-events:none;display:flex;justify-content:center;align-items:flex-start;padding:0 16px}
+.pop{pointer-events:auto;margin-top:14vh;width:min(340px,100%);background:linear-gradient(145deg,#1f352a,#142019);border:1px solid #416050;border-radius:22px;padding:24px 20px 0;text-align:center;box-shadow:0 26px 80px #000b;overflow:hidden;animation:popin .3s cubic-bezier(.2,1.3,.4,1)}
+.pop.out{animation:popout .2s ease forwards}
+.pop-ic{width:54px;height:54px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:26px;font-weight:700}
+.pop.success .pop-ic{background:#173d2b;color:var(--green);box-shadow:0 0 0 6px #173d2b55}
+.pop.error .pop-ic{background:#482525;color:var(--red);box-shadow:0 0 0 6px #48252555}
+.pop.info .pop-ic{background:#3a3220;color:var(--gold2);box-shadow:0 0 0 6px #3a322055}
+.pop-t{font-size:16px;font-weight:700}.pop-m{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.6;overflow-wrap:anywhere;padding-bottom:18px}
+.pop-bar{height:4px;background:#0003;margin:0 -20px}.pop-bar i{display:block;height:100%;background:var(--gold);transform-origin:left;animation:bar linear forwards}
+.spin{width:26px;height:26px;border:3px solid #6b5a38;border-top-color:var(--gold2);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes popin{from{opacity:0;transform:translateY(-12px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes popout{to{opacity:0;transform:translateY(-8px) scale(.96)}}
+@keyframes bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-bg{position:fixed;inset:0;z-index:200;background:#000c;display:grid;place-items:center;padding:16px;animation:fade .15s ease}
+.modal{width:min(380px,100%);background:linear-gradient(145deg,#1d3126,#142019);border:1px solid #416050;border-radius:20px;padding:22px;box-shadow:0 26px 80px #000b;animation:popin .25s cubic-bezier(.2,1.3,.4,1)}
+.modal h3{margin:0 0 6px;font-size:17px}.modal p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.modal .field{margin-top:14px}
+.modal .actions{margin-top:20px;justify-content:flex-end}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* mobile */
+@media(max-width:860px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);z-index:100;background:#0f1913f2;backdrop-filter:blur(14px)}
+ .brand{display:none}
+ .nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+ .nav button{flex-direction:column;gap:3px;padding:8px 2px;font-size:10.5px;text-align:center;justify-content:center}
+ .nav .ico{font-size:17px}
+ .l-long{display:none}.l-short{display:inline}
+ .main{padding:16px 14px calc(92px + env(safe-area-inset-bottom))}
+ .top .brandmark{display:grid}
+ .twocol{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .formgrid{grid-template-columns:minmax(0,1fr)}
+ .card{padding:15px}
+ .statnum{font-size:25px}
+ .row{padding:11px 12px;gap:10px;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<div class="pop-host" id="popHost"></div>
+
+<div class="shell">
+<aside class="side">
+ <div class="brand"><div class="brandmark">✦</div><div><b>NOTIFY</b><small>LINE OA NOTIFICATIONS</small></div></div>
+ <nav class="nav" id="nav">
+  <button class="active" data-page="dashboard"><span class="ico">◈</span><span><span class="l-short" data-i="nav_dashboard_s"></span><span class="l-long" data-i="nav_dashboard_l"></span></span></button>
+  <button data-page="create"><span class="ico">＋</span><span><span class="l-short" data-i="nav_create_s"></span><span class="l-long" data-i="nav_create_l"></span></span></button>
+  <button data-page="history"><span class="ico">▤</span><span><span class="l-short" data-i="nav_history_s"></span><span class="l-long" data-i="nav_history_l"></span></span></button>
+  <button data-page="calendar"><span class="ico">▦</span><span><span class="l-short" data-i="nav_calendar_s"></span><span class="l-long" data-i="nav_calendar_l"></span></span></button>
+  <button data-page="settings"><span class="ico">⚙</span><span><span class="l-short" data-i="nav_settings_s"></span><span class="l-long" data-i="nav_settings_l"></span></span></button>
+  <button data-page="data"><span class="ico">⇅</span><span><span class="l-short" data-i="nav_data_s"></span><span class="l-long" data-i="nav_data_l"></span></span></button>
+ </nav>
+</aside>
+
+<main class="main">
+ <header class="top"><div class="brandmark">✦</div><div><div class="eyebrow">NOTIFY</div><h1 id="pageTitle"></h1></div></header>
+
+ <!-- Dashboard -->
+ <section class="page active" id="page-dashboard">
+  <div class="stats">
+   <div class="card stat"><div class="statlabel" data-i="total"></div><div class="statnum" id="statTotal">0</div><div class="statfoot">ALL RECORDS</div></div>
+   <div class="card stat"><div class="statlabel" data-i="pending"></div><div class="statnum" id="statPending">0</div><div class="statfoot">PENDING</div></div>
+   <div class="card stat"><div class="statlabel" data-i="sent"></div><div class="statnum" id="statSent">0</div><div class="statfoot">SENT</div></div>
+   <div class="card stat"><div class="statlabel" data-i="failed"></div><div class="statnum" id="statFailed">0</div><div class="statfoot">FAILED</div></div>
+  </div>
+  <div class="sectionhead"><h2 data-i="recent"></h2><button class="btn" onclick="showPage('history')" data-i="viewAll"></button></div>
+  <div class="list" id="recentRows"></div>
+ </section>
+
+ <!-- Create -->
+ <section class="page" id="page-create">
+  <div class="card"><div class="eyebrow">SCHEDULE MESSAGE</div><h2 id="formTitle"></h2>
+   <form id="notifyForm"><input type="hidden" id="editId"><div class="formgrid">
+    <div class="field"><label for="date" data-i="date"></label><input type="date" id="date" required></div>
+    <div class="field"><label for="time" data-i="time"></label><input type="time" id="time" required></div>
+    <div class="field full"><label for="title" data-i="title"></label><input id="title" maxlength="180" data-ip="titlePh" required></div>
+    <div class="field full"><label for="details" data-i="details"></label><textarea id="details" maxlength="3500" data-ip="detailsPh"></textarea></div>
+   </div>
+   <div class="actions"><button class="btn gold" type="submit" id="saveBtn" data-i="save"></button><button class="btn" type="button" id="clearBtn" data-i="clear"></button></div></form>
+  </div>
+ </section>
+
+ <!-- History -->
+ <section class="page" id="page-history">
+  <div class="selbar" id="selBar"><b id="selCount"></b><span class="sp"></span><button class="btn danger" id="selDelete" data-i="delete"></button><button class="btn" id="selCancel" data-i="cancel"></button></div>
+  <div class="sectionhead" style="margin-top:0"><h2 data-i="title_history"></h2><div class="search"><input id="search" data-ip="searchPh"></div></div>
+  <label class="selallrow"><input type="checkbox" class="chk" id="selectAll"><span data-i="selectAll"></span></label>
+  <div class="list" id="historyRows"></div>
+  <div class="actions"><button class="btn" id="dlHistCsv">⬇ CSV</button><button class="btn" id="dlHistPdf">⬇ PDF</button></div>
+ </section>
+
+ <!-- Calendar -->
+ <section class="page" id="page-calendar">
+  <div class="card"><div class="sectionhead" style="margin-top:0"><h2 data-i="title_calendar"></h2><input type="month" id="monthPick" class="btn"></div><div id="calendarList"></div></div>
+ </section>
+
+ <!-- Settings -->
+ <section class="page" id="page-settings">
+  <div class="card"><div class="eyebrow">PREFERENCES</div><h2 data-i="langTitle"></h2>
+   <div class="field" style="margin-top:16px"><label for="language" data-i="langLabel"></label><select id="language"><option value="th">🇹🇭 ไทย</option><option value="en">🇬🇧 English</option></select></div>
+  </div>
+  <div class="card"><div class="eyebrow">LINE MESSAGING API</div><h2>LINE OA Connection</h2>
+   <div class="notice" data-i="lineNotice"></div>
+   <p class="muted small" style="margin-top:14px;white-space:pre-line" data-i="lineSteps"></p>
+   <div class="actions"><button class="btn gold" id="testLineBtn" data-i="testLine"></button></div>
+   <p class="muted small" id="lineState"></p>
+  </div>
+  <div class="card"><div class="eyebrow">GOOGLE DRIVE STORAGE</div><h2>Database &amp; Storage</h2><p class="muted small" data-i="dbDesc"></p>
+   <div class="actions"><button class="btn gold" id="initBtn" data-i="initialize"></button><a class="btn" id="sheetLink" target="_blank" rel="noopener" data-i="openSheet"></a><a class="btn" id="folderLink" target="_blank" rel="noopener" data-i="openFolder"></a></div>
+  </div>
+  <div class="actions"><button class="btn gold" id="saveSettingsBtn" style="width:100%;padding:14px" data-i="saveChanges"></button></div>
+ </section>
+
+ <!-- Import / Export -->
+ <section class="page" id="page-data">
+  <div class="twocol">
+   <div class="card"><h2 data-i="exportTitle"></h2><p class="muted small" data-i="exportDesc"></p>
+    <div class="actions"><button class="btn gold" data-dl="csv">CSV</button><button class="btn" data-dl="pdf">PDF</button><button class="btn" data-dl="json">JSON</button><button class="btn" data-dl="template" data-i="template"></button></div></div>
+   <div class="card"><h2 data-i="importTitle"></h2><p class="muted small" data-i="importDesc"></p>
+    <div class="field" style="margin-top:12px"><input type="file" id="importFile" accept=".csv,.json,text/csv,application/json"></div>
+    <div class="actions"><button class="btn gold" id="importBtn" data-i="importBtn"></button></div></div>
+  </div>
+  <div class="notice" data-i="deleteNotice"></div>
+ </section>
+</main>
+</div>
+
+<script>
+/* ============ i18n ============ */
+const I18N={
+ th:{
+  nav_dashboard_s:'ภาพรวม',nav_dashboard_l:'ภาพรวม',nav_create_s:'สร้าง',nav_create_l:'สร้างการแจ้งเตือน',nav_history_s:'ประวัติ',nav_history_l:'ประวัติ',nav_calendar_s:'ปฏิทิน',nav_calendar_l:'ปฏิทิน',nav_settings_s:'ตั้งค่า',nav_settings_l:'ตั้งค่า',nav_data_s:'ข้อมูล',nav_data_l:'นำเข้า / ส่งออก',
+  title_dashboard:'ภาพรวมระบบ',title_create:'สร้างการแจ้งเตือน',title_history:'ประวัติการแจ้งเตือน',title_calendar:'ปฏิทิน',title_settings:'ตั้งค่า',title_data:'นำเข้า / ส่งออก',
+  total:'รายการทั้งหมด',pending:'รอส่ง',sent:'ส่งแล้ว',failed:'ผิดพลาด',recent:'รายการล่าสุด',viewAll:'ดูทั้งหมด →',noItems:'ยังไม่มีรายการ',noResults:'ไม่พบข้อมูล',noMonth:'ไม่มีรายการในเดือนนี้',
+  newNotification:'สร้างการแจ้งเตือนใหม่',editNotification:'แก้ไขการแจ้งเตือน',date:'วันที่',time:'เวลา',title:'หัวข้อ',details:'รายละเอียด',titlePh:'ใส่หัวข้อการแจ้งเตือน',detailsPh:'พิมพ์รายละเอียดที่ต้องการแจ้งเตือน...',save:'บันทึกกำหนดการ',clear:'ล้างข้อมูล',
+  searchPh:'ค้นหาหัวข้อ / รายละเอียด',selectAll:'เลือกทั้งหมด',selected:n=>`เลือกแล้ว ${n} รายการ`,delete:'ลบ',cancel:'ยกเลิก',edit:'แก้ไข',locked:'🔒 ส่งแล้ว',sentAt:'ส่งเมื่อ',
+  st_PENDING:'รอส่ง',st_SENT:'ส่งแล้ว',st_FAILED:'ผิดพลาด',st_CANCELLED:'ยกเลิก',
+  langTitle:'ภาษา',langLabel:'ภาษา / Language',saveChanges:'บันทึกการเปลี่ยนแปลง',
+  lineNotice:'ตั้งค่า LINE ไว้ที่ส่วน CONFIG บนสุดของไฟล์ Code.gs เท่านั้น ไม่ต้องกรอก Token หรือ Group ID ในเว็บไซต์',
+  lineSteps:'1. เปิด Google Apps Script แล้วเปิดไฟล์ Code.gs\n2. แก้ LINE_CHANNEL_ACCESS_TOKEN\n3. แก้ LINE_GROUP_ID\n4. บันทึก แล้ว Deploy เวอร์ชันใหม่',
+  testLine:'ทดสอบการเชื่อมต่อ LINE',lineFound:'พบการตั้งค่า LINE ใน Code.gs',lineMissing:'กรุณาตั้งค่า Token และ Group ID ใน Code.gs',
+  dbDesc:'ระบบสร้างโฟลเดอร์ LINE OA Notifications และ Google Sheets ภายใน Google Drive ของบัญชีที่ติดตั้ง Apps Script',initialize:'Initialize / สร้างฐานข้อมูล',openSheet:'เปิด Google Sheets',openFolder:'เปิดโฟลเดอร์ Drive',
+  exportTitle:'ส่งออก',exportDesc:'ดาวน์โหลดรายการทั้งหมดเป็น CSV, PDF หรือ JSON หรือดาวน์โหลดไฟล์โครงสร้างเพื่อกรอกข้อมูลแล้วนำเข้า',template:'โครงสร้าง (CSV)',
+  importTitle:'นำเข้า',importDesc:'นำเข้าไฟล์ CSV (ตามไฟล์โครงสร้าง) หรือ JSON ที่ส่งออกจาก NOTIFY',importBtn:'นำเข้าไฟล์',
+  deleteNotice:'การลบรายการจะเป็นการลบออกจากหน้าประวัติและทำเครื่องหมาย CANCELLED ในฐานข้อมูลเพื่อป้องกันการส่งซ้ำ ส่วนแถวข้อมูลเดิมยังคงอยู่ใน Google Sheets เป็นร่องรอยการจัดการ',
+  colDate:'วันที่',colTime:'เวลา',colTitle:'หัวข้อ',colDetails:'คำอธิบาย',colStatus:'สถานะ',colSent:'ส่งเมื่อ',colDateTime:'วัน / เวลา',
+  tplTitle:'ตัวอย่างหัวข้อ',tplDetails:'ตัวอย่างคำอธิบาย',
+  dlTitle:'ดาวน์โหลดไฟล์',dlName:'ตั้งชื่อไฟล์',dlOk:'ดาวน์โหลด',dlDone:'ดาวน์โหลดสำเร็จ',dlDoneMsg:'ไฟล์ถูกบันทึกลงเครื่องแล้ว',dlFail:'ดาวน์โหลดไม่สำเร็จ',
+  histName:'ประวัติการแจ้งเตือน',tplName:'โครงสร้างนำเข้า',backupName:'สำรองข้อมูล',pdfHead:'ประวัติการแจ้งเตือน',pdfGen:'สร้างเมื่อ',pdfMissing:'โหลดตัวสร้าง PDF ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',
+  confirmDelTitle:'ยืนยันการลบ',confirmDelMsg:n=>`ต้องการลบ ${n} รายการที่เลือกใช่หรือไม่?`,confirmDelOk:'ลบรายการ',
+  p_saving:'กำลังบันทึก...',p_wait:'กรุณารอสักครู่',p_saved:'บันทึกสำเร็จ',p_savedMsg:'บันทึกกำหนดการแล้ว',p_deleted:'ลบสำเร็จ',p_deletedMsg:n=>`ลบ ${n} รายการแล้ว`,
+  p_error:'เกิดข้อผิดพลาด',p_lockedMsg:'รายการที่ส่งแล้วแก้ไขไม่ได้',p_langSaved:'บันทึกแล้ว',p_langMsg:'บันทึกการตั้งค่าเรียบร้อย',
+  p_testing:'กำลังทดสอบ LINE...',p_testOk:'เชื่อมต่อ LINE สำเร็จ',p_testOkMsg:'ส่งข้อความทดสอบเข้ากลุ่ม LINE แล้ว',
+  p_init:'กำลังสร้างฐานข้อมูล...',p_initOk:'สร้างฐานข้อมูลสำเร็จ',p_initMsg:'โฟลเดอร์และ Google Sheets พร้อมใช้งาน',
+  p_importing:'กำลังนำเข้า...',p_importOk:'นำเข้าสำเร็จ',p_importMsg:(a,b)=>`นำเข้า ${a} รายการ`+(b?` · ข้าม ${b} รายการที่ข้อมูลไม่ครบหรือส่งแล้ว`:''),p_pickFile:'เลือกไฟล์ก่อน',p_importFail:'นำเข้าไม่สำเร็จ',p_badFile:'ไม่พบรายการที่นำเข้าได้ในไฟล์นี้ (ต้องมี วันที่ เวลา หัวข้อ)',
+  p_loadFail:'โหลดข้อมูลไม่สำเร็จ',p_noUrl:'ยังไม่ได้ใส่ลิงก์ Google Apps Script ในไฟล์ index.html',p_timeout:'เชื่อมต่อ Google Apps Script ไม่สำเร็จ กรุณาตรวจสอบลิงก์และการ Deploy',p_script:'โหลด Google Apps Script ไม่ได้ กรุณาตรวจสอบ URL และสิทธิ์ Anyone',
+  loading:'กำลังโหลด...'
+ },
+ en:{
+  nav_dashboard_s:'Home',nav_dashboard_l:'Dashboard',nav_create_s:'Create',nav_create_l:'Create notification',nav_history_s:'History',nav_history_l:'History',nav_calendar_s:'Calendar',nav_calendar_l:'Calendar',nav_settings_s:'Settings',nav_settings_l:'Settings',nav_data_s:'Data',nav_data_l:'Import / Export',
+  title_dashboard:'Dashboard',title_create:'Create notification',title_history:'Notification history',title_calendar:'Calendar',title_settings:'Settings',title_data:'Import / Export',
+  total:'Total records',pending:'Pending',sent:'Sent',failed:'Failed',recent:'Recent notifications',viewAll:'View all →',noItems:'No notifications yet',noResults:'No results',noMonth:'Nothing scheduled this month',
+  newNotification:'Create new notification',editNotification:'Edit notification',date:'Date',time:'Time',title:'Title',details:'Details',titlePh:'Notification title',detailsPh:'Type the message details...',save:'Save schedule',clear:'Clear form',
+  searchPh:'Search title / details',selectAll:'Select all',selected:n=>`${n} selected`,delete:'Delete',cancel:'Cancel',edit:'Edit',locked:'🔒 Sent',sentAt:'Sent at',
+  st_PENDING:'Pending',st_SENT:'Sent',st_FAILED:'Failed',st_CANCELLED:'Cancelled',
+  langTitle:'Language',langLabel:'Language / ภาษา',saveChanges:'Save changes',
+  lineNotice:'Set up LINE only in the CONFIG block at the top of Code.gs. No token or Group ID is entered on this website.',
+  lineSteps:'1. Open Google Apps Script and open Code.gs\n2. Edit LINE_CHANNEL_ACCESS_TOKEN\n3. Edit LINE_GROUP_ID\n4. Save, then deploy a new version',
+  testLine:'Test LINE connection',lineFound:'LINE settings found in Code.gs',lineMissing:'Please set the Token and Group ID in Code.gs',
+  dbDesc:'Creates a "LINE OA Notifications" folder and a Google Sheets database in the Google Drive of the account that owns the Apps Script.',initialize:'Initialize / Create database',openSheet:'Open Google Sheets',openFolder:'Open Drive folder',
+  exportTitle:'Export',exportDesc:'Download everything as CSV, PDF or JSON, or download the template file to fill in and import.',template:'Template (CSV)',
+  importTitle:'Import',importDesc:'Import a CSV file (same layout as the template) or a JSON file exported from NOTIFY.',importBtn:'Import file',
+  deleteNotice:'Deleting removes an item from History and marks it CANCELLED in the database so it is never sent again. The original row stays in Google Sheets as an audit trail.',
+  colDate:'Date',colTime:'Time',colTitle:'Title',colDetails:'Description',colStatus:'Status',colSent:'Sent at',colDateTime:'Date / Time',
+  tplTitle:'Example title',tplDetails:'Example description',
+  dlTitle:'Download file',dlName:'File name',dlOk:'Download',dlDone:'Downloaded',dlDoneMsg:'The file was saved to your device',dlFail:'Download failed',
+  histName:'Notification history',tplName:'Import template',backupName:'Backup',pdfHead:'Notification history',pdfGen:'Generated',pdfMissing:'Could not load the PDF library. Check your connection and try again.',
+  confirmDelTitle:'Confirm delete',confirmDelMsg:n=>`Delete the ${n} selected item(s)?`,confirmDelOk:'Delete',
+  p_saving:'Saving...',p_wait:'Please wait',p_saved:'Saved',p_savedMsg:'Schedule saved',p_deleted:'Deleted',p_deletedMsg:n=>`${n} item(s) deleted`,
+  p_error:'Something went wrong',p_lockedMsg:'Sent items cannot be edited',p_langSaved:'Saved',p_langMsg:'Settings saved',
+  p_testing:'Testing LINE...',p_testOk:'LINE connected',p_testOkMsg:'A test message was sent to your LINE group',
+  p_init:'Creating database...',p_initOk:'Database ready',p_initMsg:'Folder and Google Sheets are ready',
+  p_importing:'Importing...',p_importOk:'Import complete',p_importMsg:(a,b)=>`Imported ${a} item(s)`+(b?` · skipped ${b} (incomplete or already sent)`:''),p_pickFile:'Choose a file first',p_importFail:'Import failed',p_badFile:'No importable rows found (date, time and title are required)',
+  p_loadFail:'Could not load data',p_noUrl:'The Google Apps Script URL has not been set in index.html',p_timeout:'Could not reach Google Apps Script. Check the URL and deployment.',p_script:'Could not load Google Apps Script. Check the URL and "Anyone" access.',
+  loading:'Loading...'
+ }
+};
+// =====================================================
+// NOTIFY WEBSITE CONFIGURATION — แก้เฉพาะลิงก์นี้
+// =====================================================
+const CONFIG = {
+  GOOGLE_APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxH2Ql4dNIwgDR9H_IFpqSGhKwwq8gJfeIc0y4AmpqgmREMQ5Y_w-o9BeZtfyseQ_UVHA/exec'
+};
+const GAS_URL = CONFIG.GOOGLE_APPS_SCRIPT_URL;
+
+/* ============ state & helpers ============ */
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let items=[],lang=LS.get('notify_lang')||'th',currentPage='dashboard',gasCallId=0,loaded=false,loadError='';
+const selected=new Set();
+if(!I18N[lang])lang='th';
+const t=(k,...a)=>{const v=I18N[lang][k]!==undefined?I18N[lang][k]:(I18N.th[k]!==undefined?I18N.th[k]:k);return typeof v==='function'?v(...a):v};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const fmtDate=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]}`:String(s||'')};
+const fmtTime=s=>{const m=String(s||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?`${p2(m[1])}:${m[2]}:${m[3]||'00'}`:String(s||'')};
+const fmtStamp=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):?(\d{2})?/);return m?`${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}:${m[6]||'00'}`:''};
+const todayIso=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
+
+function translate(){
+ document.querySelectorAll('[data-i]').forEach(el=>{el.textContent=t(el.dataset.i)});
+ document.querySelectorAll('[data-ip]').forEach(el=>{el.placeholder=t(el.dataset.ip)});
+ document.documentElement.lang=lang;
+ $('language').value=lang;
+ $('pageTitle').textContent=t('title_'+currentPage);
+ $('formTitle').textContent=t($('editId').value?'editNotification':'newNotification');
+ renderAll();
+}
+
+/* ============ popup / modal ============ */
+let popTimer=null;
+function popup(type,title,msg,ms){
+ const host=$('popHost');clearTimeout(popTimer);
+ const dur=ms===undefined?(type==='error'?5000:3000):ms;
+ const icon=type==='success'?'✓':type==='error'?'!':'<div class="spin"></div>';
+ host.innerHTML=`<div class="pop ${type}" role="status"><div class="pop-ic">${icon}</div><div class="pop-t">${esc(title)}</div><div class="pop-m">${esc(msg||'')}</div>${dur?`<div class="pop-bar"><i style="animation-duration:${dur}ms"></i></div>`:''}</div>`;
+ const el=host.firstChild;
+ const close=()=>{el.classList.add('out');setTimeout(()=>{if(host.firstChild===el)host.innerHTML=''},200)};
+ el.onclick=close;
+ if(dur)popTimer=setTimeout(close,dur);
+}
+function closePopup(){const h=$('popHost');clearTimeout(popTimer);h.innerHTML=''}
+function modal(html){
+ return new Promise(res=>{
+  const bg=document.createElement('div');bg.className='modal-bg';bg.innerHTML=`<div class="modal" role="dialog">${html}</div>`;
+  document.body.appendChild(bg);
+  const done=v=>{bg.remove();res(v)};
+  bg.addEventListener('click',e=>{if(e.target===bg)done(null)});
+  bg._done=done;
+  bg.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>done(b.dataset.act));
+  const input=bg.querySelector('input');if(input){input.focus();input.select();input.addEventListener('keydown',e=>{if(e.key==='Enter')done('ok')})}
+  bg.getValue=()=>input?input.value:null;
+  bg._input=input;
+  bg.dataset.ready='1';
+  modal.last=bg;
+ });
+}
+async function askConfirm(title,msg,okText){
+ const p=modal(`<h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="actions"><button class="btn" data-act="no">${esc(t('cancel'))}</button><button class="btn danger" data-act="ok">${esc(okText)}</button></div>`);
+ return (await p)==='ok';
+}
+async function askFileName(def){
+ const p=modal(`<h3>${esc(t('dlTitle'))}</h3><div class="field"><label>${esc(t('dlName'))}</label><input id="dlNameInput" value="${esc(def)}" maxlength="80" autocomplete="off"></div><div class="actions"><button class="btn" data-act="no">${esc(t('cancel'))}</button><button class="btn gold" data-act="ok">⬇ ${esc(t('dlOk'))}</button></div>`);
+ const bg=modal.last;
+ const r=await p;
+ return r==='ok'?bg._input.value:null;
+}
+
+/* ============ GAS bridge (JSONP) ============ */
+function gas(fn,...args){
+ return new Promise((resolve,reject)=>{
+  if(!GAS_URL||GAS_URL.includes('วางลิงก์_')||GAS_URL.includes('ใส่ลิงก์_'))return reject(new Error(t('p_noUrl')));
+  const cb='__notifyGas'+(++gasCallId);
+  const s=document.createElement('script');
+  const cleanup=()=>{delete window[cb];s.remove()};
+  const timer=setTimeout(()=>{cleanup();reject(new Error(t('p_timeout')))},30000);
+  window[cb]=p=>{clearTimeout(timer);cleanup();if(!p||!p.ok)reject(new Error((p&&p.error)||'API request failed'));else resolve(p.data)};
+  s.onerror=()=>{clearTimeout(timer);cleanup();reject(new Error(t('p_script')))};
+  s.src=GAS_URL+'?'+new URLSearchParams({action:fn,args:JSON.stringify(args),callback:cb}).toString();
+  document.body.appendChild(s);
+ });
+}
+
+/* ============ navigation ============ */
+function showPage(p){
+ currentPage=p;
+ document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+p));
+ document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===p));
+ $('pageTitle').textContent=t('title_'+p);
+ if(p==='calendar')renderCalendar();
+ updateSelBar();
+ window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+
+/* ============ data ============ */
+async function refresh(){
+ try{
+  const d=await gas('getAppData');
+  items=d.items||[];loaded=true;loadError='';
+  if(!LS.get('notify_lang')&&d.settings&&I18N[d.settings.language]&&d.settings.language!==lang){lang=d.settings.language}
+  if(d.spreadsheetUrl)$('sheetLink').href=d.spreadsheetUrl;
+  if(d.folderUrl)$('folderLink').href=d.folderUrl;
+  $('lineState').textContent=d.lineConfigured?t('lineFound'):t('lineMissing');
+  [...selected].forEach(id=>{if(!items.some(x=>x.id===id))selected.delete(id)});
+  translate();
+ }catch(e){
+  loaded=true;loadError=e.message;renderAll();
+  popup('error',t('p_loadFail'),e.message,6000);
+ }
+}
+function renderAll(){renderDashboard();renderHistory();if(currentPage==='calendar')renderCalendar();updateSelBar()}
+
+function renderDashboard(){
+ const c=s=>items.filter(x=>x.status===s).length;
+ $('statTotal').textContent=items.length;$('statPending').textContent=c('PENDING');$('statSent').textContent=c('SENT');$('statFailed').textContent=c('FAILED');
+ const el=$('recentRows');
+ if(!loaded){el.innerHTML=`<div class="empty">${esc(t('loading'))}</div>`;return}
+ if(loadError&&!items.length){el.innerHTML=`<div class="empty">${esc(loadError)}</div>`;return}
+ el.innerHTML=items.slice(0,5).map(x=>`<div class="row"><div class="body"><div class="t">${esc(x.title)}</div><div class="m">${esc(fmtDate(x.date))} · ${esc(fmtTime(x.time))}</div></div><span class="status ${esc(x.status)}">${esc(t('st_'+x.status))}</span></div>`).join('')||`<div class="empty">${esc(t('noItems'))}</div>`;
+}
+
+function renderHistory(){
+ const q=($('search').value||'').toLowerCase();
+ const rows=items.filter(x=>((x.title||'')+' '+(x.details||'')).toLowerCase().includes(q));
+ $('historyRows').innerHTML=rows.map(x=>{
+  const sentLine=x.sentAt?`<div class="s">${esc(t('sentAt'))} ${esc(fmtStamp(x.sentAt))}</div>`:'';
+  const act=x.status==='SENT'?`<span class="muted" style="font-size:11px">${esc(t('locked'))}</span>`:`<button class="btn" data-edit="${esc(x.id)}">${esc(t('edit'))}</button>`;
+  return `<div class="row ${selected.has(x.id)?'sel':''}"><input type="checkbox" class="chk pick" value="${esc(x.id)}" ${selected.has(x.id)?'checked':''}><div class="body"><div class="t">${esc(x.title)}</div><div class="m">${esc(fmtDate(x.date))} · ${esc(fmtTime(x.time))}</div>${x.details?`<div class="d">${esc(String(x.details).slice(0,90))}${String(x.details).length>90?'…':''}</div>`:''}${sentLine}</div><div class="side2"><span class="status ${esc(x.status)}">${esc(t('st_'+x.status))}</span>${act}</div></div>`;
+ }).join('')||`<div class="empty">${esc(loaded?t('noResults'):t('loading'))}</div>`;
+ const all=rows.length&&rows.every(x=>selected.has(x.id));
+ $('selectAll').checked=!!all;
+}
+$('search').addEventListener('input',renderHistory);
+$('historyRows').addEventListener('change',e=>{
+ if(!e.target.classList.contains('pick'))return;
+ e.target.checked?selected.add(e.target.value):selected.delete(e.target.value);
+ e.target.closest('.row').classList.toggle('sel',e.target.checked);updateSelBar();
+ const vis=[...document.querySelectorAll('.pick')];$('selectAll').checked=vis.length>0&&vis.every(c=>c.checked);
+});
+$('historyRows').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)editItem(b.dataset.edit)});
+$('selectAll').addEventListener('change',e=>{
+ document.querySelectorAll('.pick').forEach(c=>{c.checked=e.target.checked;e.target.checked?selected.add(c.value):selected.delete(c.value);c.closest('.row').classList.toggle('sel',c.checked)});
+ updateSelBar();
+});
+function updateSelBar(){
+ const n=selected.size;
+ $('selBar').classList.toggle('show',n>0&&currentPage==='history');
+ $('selCount').textContent=t('selected',n);
+}
+function clearSelection(){selected.clear();$('selectAll').checked=false;renderHistory();updateSelBar()}
+$('selCancel').onclick=clearSelection;
+$('selDelete').onclick=once('del',async()=>{
+ const ids=[...selected];if(!ids.length)return;
+ if(!await askConfirm(t('confirmDelTitle'),t('confirmDelMsg',ids.length),t('confirmDelOk')))return;
+ popup('info',t('p_saving'),t('p_wait'),0);
+ try{await gas('deleteNotifications',ids);selected.clear();await refresh();popup('success',t('p_deleted'),t('p_deletedMsg',ids.length))}
+ catch(e){popup('error',t('p_error'),e.message)}
+});
+
+/* ============ กันกดซ้ำ ============ */
+const busyKeys=new Set();
+function once(key,fn){return async(...a)=>{if(busyKeys.has(key))return;busyKeys.add(key);try{return await fn(...a)}finally{busyKeys.delete(key)}}}
+const newId=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'n'+Date.now()+Math.random().toString(16).slice(2);
+let draftId=newId();
+
+/* ============ create / edit ============ */
+function resetForm(){$('notifyForm').reset();$('editId').value='';draftId=newId();$('date').value=todayIso();$('formTitle').textContent=t('newNotification')}
+$('clearBtn').onclick=resetForm;
+function editItem(id){
+ const x=items.find(v=>v.id===id);if(!x)return;
+ if(x.status==='SENT')return popup('error',t('p_error'),t('p_lockedMsg'));
+ $('editId').value=x.id;$('date').value=x.date;$('time').value=String(x.time||'').slice(0,5);$('title').value=x.title;$('details').value=x.details||'';
+ $('formTitle').textContent=t('editNotification');showPage('create');
+}
+$('notifyForm').addEventListener('submit',once('save',async e=>{
+ e.preventDefault();
+ const data={id:$('editId').value||draftId,date:$('date').value,time:$('time').value,title:$('title').value.trim(),details:$('details').value};
+ popup('info',t('p_saving'),t('p_wait'),0);$('saveBtn').disabled=true;
+ try{await gas('saveNotification',data);resetForm();await refresh();showPage('history');popup('success',t('p_saved'),t('p_savedMsg'))}
+ catch(err){popup('error',t('p_error'),err.message)}
+ finally{$('saveBtn').disabled=false}
+}));
+
+/* ============ settings ============ */
+$('saveSettingsBtn').onclick=once('settings',async()=>{
+ lang=$('language').value;LS.set('notify_lang',lang);translate();
+ try{await gas('saveSettings',{NOTIFY_LANGUAGE:lang});popup('success',t('p_langSaved'),t('p_langMsg'))}
+ catch(e){popup('error',t('p_error'),e.message)}
+});
+$('testLineBtn').onclick=once('line',async()=>{
+ popup('info',t('p_testing'),t('p_wait'),0);
+ try{await gas('testLineConnection',location.href.split('#')[0]);popup('success',t('p_testOk'),t('p_testOkMsg'))}
+ catch(e){popup('error',t('p_error'),e.message)}
+});
+$('initBtn').onclick=once('init',async()=>{
+ popup('info',t('p_init'),t('p_wait'),0);
+ try{const r=await gas('initializeSystem');$('sheetLink').href=r.spreadsheetUrl;$('folderLink').href=r.folderUrl;await refresh();popup('success',t('p_initOk'),t('p_initMsg'))}
+ catch(e){popup('error',t('p_error'),e.message)}
+});
+
+/* ============ calendar ============ */
+function renderCalendar(){
+ const mp=$('monthPick');if(!mp.value)mp.value=todayIso().slice(0,7);
+ const list=items.filter(x=>x.date&&x.date.startsWith(mp.value)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ $('calendarList').innerHTML=list.length?list.map(x=>`<div class="row" style="margin-bottom:9px"><div class="body"><div class="m" style="margin:0">${esc(fmtDate(x.date))} · ${esc(fmtTime(x.time))}</div><div class="t">${esc(x.title)}</div></div><span class="status ${esc(x.status)}">${esc(t('st_'+x.status))}</span></div>`).join(''):`<div class="empty">${esc(t('noMonth'))}</div>`;
+}
+$('monthPick').addEventListener('change',renderCalendar);
+
+/* ============ downloads ============ */
+function saveBlob(blob,filename){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();
+ setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},2000);
+}
+const csvQ=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+const stamp=()=>{const d=new Date();return `${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}`};
+const EXT={csv:'csv',pdf:'pdf',json:'json',template:'csv'};
+const DEFNAME={csv:()=>`${t('histName')}-${stamp()}`,pdf:()=>`${t('histName')}-${stamp()}`,json:()=>`NOTIFY-${t('backupName')}-${stamp()}`,template:()=>`NOTIFY-${t('tplName')}`};
+
+function buildCsv(kind){
+ const head=[t('colDate'),t('colTime'),t('colTitle'),t('colDetails')];
+ let rows;
+ if(kind==='template'){rows=[[fmtDate(todayIso()),'00:05:00',t('tplTitle'),t('tplDetails')]]}
+ else{head.push(t('colStatus'),t('colSent'));rows=items.map(x=>[fmtDate(x.date),fmtTime(x.time),x.title,x.details||'',t('st_'+x.status),fmtStamp(x.sentAt)])}
+ return new Blob(['﻿'+[head,...rows].map(r=>r.map(csvQ).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+}
+function buildJson(){return new Blob([JSON.stringify(items.map(x=>({id:x.id,date:x.date,time:x.time,title:x.title,details:x.details||'',status:x.status,sentAt:x.sentAt||''})),null,2)],{type:'application/json'})}
+
+async function startDownload(kind){
+ const raw=await askFileName(DEFNAME[kind]());
+ if(raw===null)return;
+ const name=(raw.replace(/[\\/:*?"<>|\r\n]+/g,'').replace(/\.(csv|pdf|json)$/i,'').trim())||DEFNAME[kind]();
+ try{
+  popup('info',t('p_saving'),t('p_wait'),0);
+  let blob;
+  if(kind==='csv'||kind==='template')blob=buildCsv(kind);
+  else if(kind==='json')blob=buildJson();
+  else blob=await buildPdf();
+  saveBlob(blob,name+'.'+EXT[kind]);
+  popup('success',t('dlDone'),t('dlDoneMsg'));
+ }catch(e){popup('error',t('dlFail'),e.message)}
+}
+document.querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',()=>startDownload(b.dataset.dl)));
+$('dlHistCsv').onclick=()=>startDownload('csv');
+$('dlHistPdf').onclick=()=>startDownload('pdf');
+
+/* PDF: วาดตารางด้วย canvas (ใช้ฟอนต์ไทยของเบราว์เซอร์) แล้วใส่เป็นหน้า A4 */
+async function buildPdf(){
+ if(!window.jspdf)throw new Error(t('pdfMissing'));
+ try{await Promise.all([document.fonts.load('400 11px "Noto Sans Thai"','ก'),document.fonts.load('700 11px "Noto Sans Thai"','ก')])}catch(e){}
+ const SC=2,PW=794,PH=1123,M=34,FS=11,LH=16,PAD=6,MAXL=14;
+ const FONT='"Noto Sans Thai","DM Sans",sans-serif';
+ const cols=[{h:t('colDateTime'),w:118},{h:t('colTitle'),w:165},{h:t('colDetails'),w:340}];
+ cols.push({h:t('colStatus'),w:PW-2*M-cols.reduce((a,c)=>a+c.w,0)});
+ const pages=[];let ctx,y;
+ const seg=s=>{try{return[...new Intl.Segmenter('th',{granularity:'word'}).segment(s)].map(x=>x.segment)}catch(e){return Array.from(s)}};
+ function wrap(text,maxW){
+  const out=[];
+  String(text||'').split(/\r?\n/).forEach(par=>{
+   let line='';
+   const push=()=>{out.push(line);line=''};
+   seg(par).forEach(tok=>{
+    if(ctx.measureText(line+tok).width<=maxW){line+=tok;return}
+    if(line)push();
+    tok=tok.replace(/^\s+/,'');
+    if(ctx.measureText(tok).width<=maxW){line=tok;return}
+    for(const ch of Array.from(tok)){if(line&&ctx.measureText(line+ch).width>maxW)push();line+=ch}
+   });
+   out.push(line);
+  });
+  if(out.length>MAXL){out.length=MAXL;out[MAXL-1]=out[MAXL-1].replace(/.?$/,'…')}
+  return out;
+ }
+ function newPage(first){
+  const cv=document.createElement('canvas');cv.width=PW*SC;cv.height=PH*SC;
+  ctx=cv.getContext('2d');ctx.scale(SC,SC);ctx.fillStyle='#fff';ctx.fillRect(0,0,PW,PH);ctx.textBaseline='top';
+  pages.push({cv,ctx});y=M;
+  if(first){
+   ctx.fillStyle='#173c2d';ctx.font=`700 20px ${FONT}`;ctx.fillText('NOTIFY — '+t('pdfHead'),M,y);y+=30;
+   ctx.fillStyle='#666';ctx.font=`400 11px ${FONT}`;ctx.fillText(t('pdfGen')+': '+fmtDate(todayIso())+' · '+items.length,M,y);y+=24;
+  }
+  ctx.fillStyle='#173c2d';ctx.fillRect(M,y,PW-2*M,24);
+  ctx.fillStyle='#fff';ctx.font=`700 ${FS}px ${FONT}`;
+  let x=M;cols.forEach(c=>{ctx.fillText(c.h,x+PAD,y+6);x+=c.w});y+=24;
+ }
+ newPage(true);
+ const stColor={PENDING:'#8a6a1f',SENT:'#1d7a49',FAILED:'#b33a3a',CANCELLED:'#777'};
+ items.forEach((it,idx)=>{
+  ctx.font=`400 ${FS}px ${FONT}`;
+  const cells=[fmtDate(it.date)+'\n'+fmtTime(it.time),it.title||'',it.details||'',t('st_'+it.status)+(it.sentAt?'\n'+fmtStamp(it.sentAt).replace(' ','\n'):'')];
+  const lines=cells.map((c,i)=>wrap(c,cols[i].w-2*PAD));
+  const h=Math.max(...lines.map(l=>l.length))*LH+2*PAD;
+  if(y+h>PH-M-14)newPage(false);
+  ctx.fillStyle=idx%2?'#f4f7f5':'#fff';ctx.fillRect(M,y,PW-2*M,h);
+  ctx.strokeStyle='#dde4df';ctx.beginPath();ctx.moveTo(M,y+h);ctx.lineTo(PW-M,y+h);ctx.stroke();
+  let x=M;
+  lines.forEach((ls,i)=>{
+   ctx.fillStyle=i===3?(stColor[it.status]||'#333'):'#222';ctx.font=`${i===1?'600':'400'} ${FS}px ${FONT}`;
+   ls.forEach((ln,j)=>ctx.fillText(ln,x+PAD,y+PAD+j*LH));x+=cols[i].w;
+  });
+  y+=h;
+ });
+ if(!items.length){ctx.fillStyle='#888';ctx.font=`400 12px ${FONT}`;ctx.fillText(t('noItems'),M+PAD,y+10)}
+ pages.forEach((p,i)=>{p.ctx.fillStyle='#999';p.ctx.font=`400 10px ${FONT}`;p.ctx.fillText(`${i+1} / ${pages.length}`,PW/2-14,PH-M+4)});
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',compress:true});
+ pages.forEach((p,i)=>{if(i)doc.addPage();doc.addImage(p.cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297)});
+ return doc.output('blob');
+}
+
+/* ============ import (CSV / JSON) ============ */
+function parseCsv(text){
+ text=text.replace(/^﻿/,'');
+ const first=text.split(/\r?\n/)[0]||'';
+ const delim=[',',';','\t'].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+ const rows=[];let row=[],cell='',q=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+  else if(c==='"')q=true;
+  else if(c===delim){row.push(cell);cell=''}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+  else cell+=c;
+ }
+ if(cell!==''||row.length){row.push(cell);rows.push(row)}
+ return rows.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+function normDate(s){
+ s=String(s||'').trim();let m;
+ if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return `${m[1]}-${p2(m[2])}-${p2(m[3])}`;
+ if(m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/)){let y=+m[3];if(y>2400)y-=543;return `${y}-${p2(m[2])}-${p2(m[1])}`}
+ return '';
+}
+function normTime(s){const m=String(s||'').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?`${p2(m[1])}:${m[2]}:${m[3]||'00'}`:''}
+const HEAD={date:['date','วันที่'],time:['time','เวลา'],title:['title','หัวข้อ'],details:['details','description','คำอธิบาย','รายละเอียด']};
+function csvToItems(text){
+ const rows=parseCsv(text);if(rows.length<2)return[];
+ const hd=rows[0].map(h=>String(h).trim().toLowerCase());
+ const idx={};for(const k in HEAD){idx[k]=hd.findIndex(h=>HEAD[k].includes(h))}
+ if(idx.date<0||idx.time<0||idx.title<0){idx.date=0;idx.time=1;idx.title=2;idx.details=3}
+ return rows.slice(1).map(r=>({date:normDate(r[idx.date]),time:normTime(r[idx.time]),title:String(r[idx.title]||'').trim(),details:idx.details>=0?String(r[idx.details]||''):''}));
+}
+$('importBtn').onclick=once('import',async()=>{
+ const f=$('importFile').files[0];if(!f)return popup('error',t('p_error'),t('p_pickFile'));
+ try{
+  const text=await f.text();let list;
+  if(/\.json$/i.test(f.name)||/^\s*[\[{]/.test(text)){
+   const data=JSON.parse(text);if(!Array.isArray(data))throw new Error('JSON array');
+   list=data.map(x=>({id:x.id||'',date:normDate(x.date),time:normTime(x.time),title:String(x.title||'').trim(),details:String(x.details||'')}));
+  }else list=csvToItems(text);
+  const valid=list.filter(x=>x.date&&x.time&&x.title),bad=list.length-valid.length;
+  if(!valid.length)throw new Error(t('p_badFile'));
+  popup('info',t('p_importing'),t('p_wait'),0);
+  let ok=0,skip=bad;
+  for(let i=0;i<valid.length;i+=5){const r=await gas('importNotifications',valid.slice(i,i+5));ok+=r.count;skip+=r.skipped||0}
+  $('importFile').value='';await refresh();popup('success',t('p_importOk'),t('p_importMsg',ok,skip));
+ }catch(e){popup('error',t('p_importFail'),e.message)}
+});
+
+/* ============ init ============ */
+resetForm();translate();refresh();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}})}
+</script>
+</body>
+</html>
